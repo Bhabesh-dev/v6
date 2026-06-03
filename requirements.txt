@@ -1,0 +1,14 @@
+flask
+flask-cors
+flask-swagger-ui
+sqlalchemy
+pandas
+pyarrow
+pyiceberg
+streamlit
+requests
+matplotlib
+psutil
+openpyxl
+python-dotenv
+shutil

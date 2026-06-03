@@ -1,0 +1,268 @@
+openapi: 3.0.3
+info:
+  title: Enterprise Data Lake Management API
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:5000
+tags:
+  - name: 🗄️ Registry
+  - name: 🔍 Queries (Read)
+  - name: ✍️ Commands (Write)
+  - name: 📥 Ingestion & Bulk Operations
+paths:
+  /api/v1/datasets:
+    get:
+      tags: [🗄️ Registry]
+      summary: List All Datasets
+      responses: { "200": { description: Success } }
+    post:
+      tags: [🗄️ Registry]
+      summary: Create New Dataset
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      required: [name, primary_key],
+                      properties:
+                        {
+                          name: { type: string },
+                          partitions: { type: array, items: { type: string } },
+                          primary_key: { type: string },
+                        },
+                    },
+                },
+            },
+        }
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}:
+    get:
+      tags: [🔍 Queries (Read)]
+      summary: Fetch Paginated Grid Data
+      parameters:
+        - {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 50 } }
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/drafts:
+    get:
+      tags: [🔍 Queries (Read)]
+      summary: Get All Staged Drafts
+      parameters:
+        [
+          {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          },
+        ]
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/audit:
+    get:
+      tags: [🔍 Queries (Read)]
+      summary: Get Approval Audit Trail
+      parameters:
+        [
+          {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          },
+        ]
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/draft-edit:
+    post:
+      tags: [✍️ Commands (Write)]
+      summary: Stage Grid Row Edits
+      parameters:
+        [
+          {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      required: [row_id, status],
+                      properties:
+                        {
+                          row_id: { type: string },
+                          status: { type: string, example: "DRAFT" },
+                        },
+                      additionalProperties: true,
+                    },
+                },
+            },
+        }
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/drafts/{request_id}/status:
+    patch:
+      tags: [✍️ Commands (Write)]
+      summary: Update Draft Status
+      parameters:
+        - {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            name: request_id,
+            in: path,
+            required: true,
+            schema: { type: string },
+          }
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      properties:
+                        { status: { type: string, example: "SUBMITTED" } },
+                    },
+                },
+            },
+        }
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/drafts/{request_id}/reject:
+    delete:
+      tags: [✍️ Commands (Write)]
+      summary: Reject Draft
+      parameters:
+        - {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            name: request_id,
+            in: path,
+            required: true,
+            schema: { type: string },
+          }
+      responses: { "200": { description: Success } }
+  /api/v1/data/approve:
+    post:
+      tags: [✍️ Commands (Write)]
+      summary: Commit Staged Edits to Iceberg
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      required: [table_name, row_ids],
+                      properties:
+                        {
+                          table_name: { type: string },
+                          row_ids: { type: array, items: { type: string } },
+                        },
+                    },
+                },
+            },
+        }
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/bulk-upload:
+    post:
+      tags: [📥 Ingestion & Bulk Operations]
+      summary: Excel Bulk Upload
+      parameters:
+        [
+          {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              multipart/form-data:
+                {
+                  schema:
+                    {
+                      type: object,
+                      properties:
+                        {
+                          file: { type: string, format: binary },
+                          mode:
+                            {
+                              type: string,
+                              enum: [delta, full],
+                              default: delta,
+                            },
+                        },
+                    },
+                },
+            },
+        }
+      responses: { "200": { description: Success } }
+  /api/v1/data/{dataset_name}/ingest:
+    post:
+      tags: [📥 Ingestion & Bulk Operations]
+      summary: Async Parquet Ingestion
+      parameters:
+        [
+          {
+            name: dataset_name,
+            in: path,
+            required: true,
+            schema: { type: string },
+          },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      properties:
+                        {
+                          file_key: { type: string },
+                          chunk_strategy:
+                            { type: string, enum: [row_count, partition] },
+                        },
+                    },
+                },
+            },
+        }
+      responses: { "202": { description: Success } }
